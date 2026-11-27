@@ -1,4 +1,8 @@
-# jagjordi Patches
+# sqfreak Patches
+
+This is a fork of [jagjordi/morphe-patches](https://github.com/jagjordi/morphe-patches),
+maintained by [sqfreak](https://github.com/sqfreak). It adds Flightradar24 11.14.0
+support on top of the upstream patch set.
 
 Patches for use with Morphe. The bundle contains four Flightradar24 patches, one CalTopo
 patch and one universal patch.
@@ -37,9 +41,10 @@ replaces a value the server did send:
   point-in-polygon lookup on the device.
 
 The aircraft table (about 15 MB compressed), the FIR boundaries and the country block table
-are downloaded once a month from the `open-data` prerelease of this repository and stored in
-the app's private files directory. The bundle is rebuilt weekly by the "Open data bundle"
-workflow from `open-data/build_data.py`.
+are downloaded once a month from the `open-data` prerelease of the upstream
+[jagjordi/morphe-patches](https://github.com/jagjordi/morphe-patches) repository and stored in
+the app's private files directory. The bundle can be rebuilt by the "Open data bundle"
+workflow in this fork from `open-data/build_data.py`.
 
 ### Open weather radar
 
@@ -109,22 +114,25 @@ offered as alternatives.
 
 ### How to use these patches
 
-Add this source in Morphe Manager: https://morphe.software/add-source?github=jagjordi/morphe-patches
+Add this source in Morphe Manager:
+https://morphe.software/add-source?github=sqfreak/jordi-morphe-patches
 
-Automated builds for a non-rooted device are published by
-[ShrirajHegde/Morphe-Builds](https://github.com/ShrirajHegde/Morphe-Builds).
+You can also build the `.mpp` locally and open it in Morphe Manager, which imports it as a
+local patch bundle source. Upstream automated builds for a non-rooted device are published
+by [ShrirajHegde/Morphe-Builds](https://github.com/ShrirajHegde/Morphe-Builds); this fork's
+builds are produced locally.
 
 ## Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.28.0](https://github.com/jagjordi/morphe-patches/releases/tag/v1.28.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
+> **Fork build (based on upstream v1.28.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
 <details open>
 <summary>📦 Flightradar24&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 11.12.0 |
+| 11.14.0 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -165,15 +173,21 @@ Automated builds for a non-rooted device are published by
 
 ### Building locally
 
+- Requires JDK 17 or newer (Gradle 9) and an Android SDK. Set `ANDROID_HOME` (or
+  `ANDROID_SDK_ROOT`) to the SDK location.
 - Run `./gradlew buildAndroid` with `GITHUB_ACTOR` and `GITHUB_TOKEN` set so Gradle can read the
-  Morphe package registry.
+  Morphe package registry. The token needs the `read:packages` scope.
 - The built patches `.mpp` file is found in `patches/build/libs/patches-*.mpp`.
 - Patch the mpp file using [Morphe-Desktop](https://github.com/MorpheApp/morphe-desktop)
-  like any other patch bundle.
+  like any other patch bundle, or open it in Morphe Manager to import it as a local source.
 - Rebuild the open data bundle with `python3 open-data/build_data.py --out-dir dist --cache-dir cache`.
 
 See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation) for more information.
 
 ## License
 
-jagjordi Patches are licensed under the [GNU General Public License v3.0](LICENSE).
+sqfreak Patches are licensed under the [GNU General Public License v3.0](LICENSE). This is a
+fork of [jagjordi/morphe-patches](https://github.com/jagjordi/morphe-patches), which in turn
+derives parts of the Flightradar24 work from
+[rushiranpise/morphe-patches](https://github.com/rushiranpise/morphe-patches). Upstream
+copyright and attribution are retained in the source files and [NOTICE](NOTICE).

@@ -2,12 +2,12 @@ group = "app.jagjordi"
 
 patches {
     about {
-        name = "jagjordi Patches"
+        name = "sqfreak Patches"
         description = "Flightradar24 Business unlock with open data for the server withheld fields and bookmarks without an account, a CalTopo Desktop tier unlock and a DNS over HTTPS bypass"
-        source = "https://github.com/jagjordi/morphe-patches"
-        author = "jagjordi"
-        contact = "https://github.com/jagjordi"
-        website = "https://github.com/jagjordi/morphe-patches"
+        source = "https://github.com/sqfreak/jordi-morphe-patches"
+        author = "sqfreak"
+        contact = "https://github.com/sqfreak"
+        website = "https://github.com/sqfreak/jordi-morphe-patches"
         license = "GPLv3"
     }
 }

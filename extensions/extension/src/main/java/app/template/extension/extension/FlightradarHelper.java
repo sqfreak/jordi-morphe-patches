@@ -188,6 +188,13 @@ public class FlightradarHelper {
         mockUserFeatures(tempFeatures);
     }
 
+    /**
+     * Legacy 11.12.0 hook (UserData.getUserData()). 11.14.0 no longer exposes that
+     * method and the account model is obfuscated, so the patch does not call this any
+     * more. It is kept for reference in case an older build needs to be supported.
+     * Tier state is handled by the tier-mapper patches and feature flags by
+     * {@link #mockBooleanUserFeatures}.
+     */
     public static void mockUserSessionData(Object sessionData) {
         if (sessionData == null) return;
         try {
@@ -279,7 +286,16 @@ public class FlightradarHelper {
         try {
             Class<?> clazz = features.getClass();
             android.util.Log.i("FlightradarHelper", "mockUserFeatures running on class: " + clazz.getName());
-            
+
+            // 11.14.0+: the feature model became a plain data holder whose premium
+            // flags are public final boolean/int fields, renamed by R8 to a..E. It is
+            // detected by the absence of the legacy named fields. See
+            // docs/flightradar-11.14.0.md for the field map.
+            if (getDeclaredFieldRecursive(clazz, "userAlertsMax") == null) {
+                mockBooleanUserFeatures(features, clazz);
+                return;
+            }
+
             // Print all declared fields in the class to debug obfuscation
             try {
                 for (Field f : clazz.getDeclaredFields()) {
@@ -382,6 +398,54 @@ public class FlightradarHelper {
         } catch (Throwable t) {
             android.util.Log.e("FlightradarHelper", "Error in mockUserFeatures", t);
         }
+    }
+
+    /**
+     * 11.14.0+ UserFeatures model: a plain Kotlin data holder whose premium flags are
+     * public final boolean/int fields, renamed by R8 to a..E. The meanings below were
+     * derived from the primary constructor parameter order and the generated toString
+     * labels (Lcki; in 11.14.0):
+     *
+     *   boolean a  = isMapInfoAircraftFull        int b = mapLabelsRows
+     *           d  = isFiltersCategoriesEnabled       c = mapFiltersMax
+     *           e  = isAdvertsEnabled                 h = historyFlightKml
+     *           f  = isMapLayerWeatherVolcanoEnabled  i = userAlertsMax
+     *           g  = isMapLayerNavdataEnabled         j = userBookmarksMax
+     *           k..x = weather/ATC/track layers       y = historyPlaybackDays
+     *           z  = isFull3dEnabled                  E = airportFlightHistory
+     *           A..D = airport panel features
+     *
+     * Every premium boolean is forced on; adverts (e) is forced off. The ints use the
+     * same limits as the legacy 11.12.0 model. These field names are R8 output and can
+     * change even when the layout does not, so re-verify them on every version bump.
+     */
+    private static void mockBooleanUserFeatures(Object features, Class<?> clazz) {
+        java.util.Map<String, Integer> intFields = new java.util.HashMap<>();
+        intFields.put("b", 4);      // mapLabelsRows
+        intFields.put("c", 60);     // mapFiltersMax
+        intFields.put("h", 60);     // historyFlightKml
+        intFields.put("i", 60);     // userAlertsMax
+        intFields.put("j", 60);     // userBookmarksMax
+        intFields.put("y", 1095);   // historyPlaybackDays
+        intFields.put("E", 1095);   // airportFlightHistory
+
+        for (Field field : clazz.getDeclaredFields()) {
+            try {
+                field.setAccessible(true);
+                if (field.getType() == boolean.class) {
+                    // e = isAdvertsEnabled; everything else is a premium gate.
+                    field.setBoolean(features, !"e".equals(field.getName()));
+                } else if (field.getType() == int.class) {
+                    Integer value = intFields.get(field.getName());
+                    if (value != null) {
+                        field.setInt(features, value);
+                    }
+                }
+            } catch (Throwable t) {
+                android.util.Log.w("FlightradarHelper", "Failed to set boolean-model field " + field.getName(), t);
+            }
+        }
+        android.util.Log.i("FlightradarHelper", "Applied 11.14+ boolean UserFeatures model");
     }
 
     private static Field getDeclaredFieldRecursive(Class<?> clazz, String fieldName) {

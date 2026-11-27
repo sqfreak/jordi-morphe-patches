@@ -125,7 +125,7 @@ builds are produced locally.
 ## Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **Fork build (based on upstream v1.28.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
+> **[v1.0.0](https://github.com/sqfreak/jordi-morphe-patches/releases/tag/v1.0.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
 <details open>
 <summary>📦 Flightradar24&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>

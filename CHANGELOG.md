@@ -1,4 +1,10 @@
-## 1.0.0-dev.1 (2026-11-27)
+## [1.0.1](https://github.com/sqfreak/jordi-morphe-patches/compare/v1.0.0...v1.0.1) (2026-12-05)
+
+### 🚀 Updated App Support
+
+* update Flightradar24 to 11.16.1 ([a347a6e](https://github.com/sqfreak/jordi-morphe-patches/commit/a347a6e511eb8e73ec6f38782155c733319ebd31))
+
+## 1.0.0 (2026-11-27)
 
 ### ✨ New Features
 

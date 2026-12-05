@@ -1,7 +1,7 @@
 # sqfreak Patches
 
 This is a fork of [jagjordi/morphe-patches](https://github.com/jagjordi/morphe-patches),
-maintained by [sqfreak](https://github.com/sqfreak). It adds Flightradar24 11.14.0
+maintained by [sqfreak](https://github.com/sqfreak). It adds Flightradar24 11.16.1
 support on top of the upstream patch set.
 
 Patches for use with Morphe. The bundle contains four Flightradar24 patches, one CalTopo
@@ -125,14 +125,14 @@ builds are produced locally.
 ## Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.0.0-dev.1](https://github.com/sqfreak/jordi-morphe-patches/releases/tag/v1.0.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
+> **[v1.0.1](https://github.com/sqfreak/jordi-morphe-patches/releases/tag/v1.0.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
 <details open>
 <summary>📦 Flightradar24&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 11.14.0 |
+| 11.16.1 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |

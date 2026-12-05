@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-27T22:34:31",
-  "description": "## 1.0.0-dev.1 (2026-11-27)\n\n### ✨ New Features\n\n* add Flightradar24 11.14.0 support ([709818c](https://github.com/sqfreak/jordi-morphe-patches/commit/709818c1b577abf9d75b6c6a2ab07c2442301782))\n* add Flightradar24 Business unlock that works without an account ([846822b](https://github.com/sqfreak/jordi-morphe-patches/commit/846822b06d85373e6dcd7f2c72248d3a24e85520))\n* add universal Bypass private DNS patch using DNS over HTTPS ([056c0cc](https://github.com/sqfreak/jordi-morphe-patches/commit/056c0cc24f0db28410634b29da0e561161471914))\n* **caltopo:** add Unlock Desktop features patch ([9f8b8e4](https://github.com/sqfreak/jordi-morphe-patches/commit/9f8b8e4454ffc9d1b2e932867b6724cd54863c2a))\n* **flightradar:** add Bookmarks without account patch ([5c0032b](https://github.com/sqfreak/jordi-morphe-patches/commit/5c0032b50a051325900cd81944e356c6b9e1853b))\n* **flightradar:** fill server withheld fields from open data and serve radar from RainViewer ([d8f5926](https://github.com/sqfreak/jordi-morphe-patches/commit/d8f59267e3bfaeb77e85096df7f5f6a2f658d765))",
-  "download_url": "https://github.com/sqfreak/jordi-morphe-patches/releases/download/v1.0.0-dev.1/patches-1.0.0-dev.1.mpp",
+  "created_at": "2026-12-05T06:38:47",
+  "description": "## [1.0.1](https://github.com/sqfreak/jordi-morphe-patches/compare/v1.0.0...v1.0.1) (2026-12-05)\n\n### 🚀 Updated App Support\n\n* update Flightradar24 to 11.16.1 ([a347a6e](https://github.com/sqfreak/jordi-morphe-patches/commit/a347a6e511eb8e73ec6f38782155c733319ebd31))",
+  "download_url": "https://github.com/sqfreak/jordi-morphe-patches/releases/download/v1.0.1/patches-1.0.1.mpp",
   "signature_download_url": "",
-  "version": "1.0.0-dev.1"
+  "version": "1.0.1"
 }

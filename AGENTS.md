@@ -5,16 +5,16 @@ DNS-over-HTTPS patch.
 
 ## Flightradar24
 
-* **Currently supported version: 11.14.0** (`versionCode 111400000`). The target is
+* **Currently supported version: 11.16.1** (`versionCode 111610000`). The target is
   declared in `patches/src/main/kotlin/app/template/patches/shared/Constants.kt`.
 * The account/subscription/feature model is **R8-obfuscated** and changes on every
   release. Do not assume stable app class names. The fingerprints in
   `patches/src/main/kotlin/app/template/patches/flightradar/FlightradarFingerprints.kt`
   use structural anchors (strings, flags, parameter shapes, called methods) wherever
   possible.
-* Read `docs/flightradar-11.14.0.md` before touching the Flightradar patches. It
+* Read `docs/flightradar-11.16.1.md` before touching the Flightradar patches. It
   contains:
-  * the 11.12.0 → 11.14.0 class/method mapping,
+  * the 11.14.0 → 11.16.1 class/method mapping,
   * the `UserFeatures` boolean/int field map used by the extension,
   * why both `w()` (free) and `J()` (paying) gates must be patched for logged-out
     users,

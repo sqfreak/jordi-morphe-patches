@@ -64,9 +64,12 @@ val BookmarksUseCaseBulkFingerprint = fingerprint {
 }
 
 // BookmarksTabViewModel.resolveState(): the only method reading all three limits of the
-// bookmarks FeatureData, right after the login and anonymous account checks.
+// bookmarks FeatureData, in that order, right after the login and anonymous account
+// checks. 11.16.1 added parameters to it, so it is matched structurally instead of by
+// an empty parameter list; the defining class check excludes FeatureData.getLimitFor,
+// which also calls the three getters (but in the opposite order).
 val BookmarksTabStateFingerprint = Fingerprint(
-    parameters = emptyList(),
+    custom = { method, _ -> method.definingClass != FEATURE_DATA },
     filters = listOf(
         methodCall(definingClass = FEATURE_DATA, name = "getLimitSilver"),
         methodCall(definingClass = FEATURE_DATA, name = "getLimitGold"),
@@ -80,10 +83,13 @@ val GsonToJsonFingerprint = Fingerprint(
     parameters = listOf("Ljava/lang/Object;"),
 )
 
+// Gson's fromJson(Reader, Type) overload. 11.16.1 dropped the convenience
+// fromJson(Class, String) method that earlier releases exposed, so the extension
+// stub wraps the JSON string in a StringReader and passes the Class as the Type.
 val GsonFromJsonFingerprint = Fingerprint(
     definingClass = GSON,
     returnType = "Ljava/lang/Object;",
-    parameters = listOf("Ljava/lang/Class;", "Ljava/lang/String;"),
+    parameters = listOf("Ljava/io/Reader;", "Ljava/lang/reflect/Type;"),
 )
 
 val BookmarksToJsonStubFingerprint = Fingerprint(
@@ -135,14 +141,15 @@ val flightradarLocalBookmarksPatch = bytecodePatch(
         }
         BookmarksFromJsonStubFingerprint.method.apply {
             val fromJson = GsonFromJsonFingerprint.method
-            val arguments = if (fromJson.parameterTypes.first() == "Ljava/lang/Class;") "p0, p1, p2" else "p0, p2, p1"
             ensureRegisters(4)
             clearBody()
             addInstructions(
                 0,
                 """
+                new-instance v0, Ljava/io/StringReader;
+                invoke-direct {v0, p2}, Ljava/io/StringReader;-><init>(Ljava/lang/String;)V
                 check-cast p0, $GSON
-                invoke-virtual {$arguments}, ${fromJson.descriptor()}
+                invoke-virtual {p0, v0, p1}, ${fromJson.descriptor()}
                 move-result-object v0
                 return-object v0
                 """.trimIndent(),
@@ -197,11 +204,14 @@ val flightradarLocalBookmarksPatch = bytecodePatch(
         }
 
         // Bookmarks tab: the first boolean call on the user object is the login check.
+        // 11.16.1 reaches the user through an interface (Lk3j;), so the call is an
+        // invoke-interface rather than an invoke-virtual.
         BookmarksTabStateFingerprint.method.apply {
             val index = instructions.indexOfFirst {
-                it.opcode == Opcode.INVOKE_VIRTUAL && (it as ReferenceInstruction).reference.let { reference ->
-                    reference is MethodReference && reference.returnType == "Z" && reference.parameterTypes.isEmpty()
-                }
+                (it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.INVOKE_INTERFACE) &&
+                    (it as ReferenceInstruction).reference.let { reference ->
+                        reference is MethodReference && reference.returnType == "Z" && reference.parameterTypes.isEmpty()
+                    }
             }
             if (index < 0) throw PatchException("No login check in the bookmarks tab state method")
             val register = getInstruction<FiveRegisterInstruction>(index).registerC

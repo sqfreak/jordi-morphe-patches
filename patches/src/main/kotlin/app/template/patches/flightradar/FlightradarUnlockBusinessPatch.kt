@@ -4,8 +4,8 @@ package app.template.patches.flightradar
 // https://github.com/rushiranpise/morphe-patches/tree/main/patches/src/main/kotlin/app/template/patches/flightradar
 // Extended with the login gate fingerprint so the unlock also works without an account.
 //
-// 11.14.0 update: the account/feature model is now obfuscated and UserFeatures is a
-// plain boolean/int holder. See docs/flightradar-11.14.0.md and the header of
+// 11.16.1 update: the account/feature model is still obfuscated and UserFeatures is a
+// plain boolean/int holder. See docs/flightradar-11.16.1.md and the header of
 // FlightradarFingerprints.kt before editing.
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -17,20 +17,20 @@ import app.template.patches.shared.clearBody
 import app.template.patches.shared.ensureRegisters
 
 // ════════════════════════════════════════════════════════════════════════════════
-// Strategy (11.14.0)
+// Strategy (11.16.1)
 // ════════════════════════════════════════════════════════════════════════════════
 // Flightradar24 enforces subscription state through three independent layers:
 //
-//   Layer 1 — User repository (Lsji; implementing Lrji;): boolean methods such as
+//   Layer 1 — User repository (Ll3j; implementing Lk3j;): boolean methods such as
 //             M()=Gold, k()=Business, c()=Basic, plus the free/paying gates w()/J()
 //             that gate in-memory UI state. All are patched to the Business answer.
 //
-//   Layer 2 — Subscription tier mapper (Ltji;): static functions that derive the
+//   Layer 2 — Subscription tier mapper (Lm3j;): static functions that derive the
 //             tier string ("Gold"/"Business") and enum from the account object
-//             (Lmii;). Called on every login/refresh. Patched to hard-return
+//             (Le2j;). Called on every login/refresh. Patched to hard-return
 //             "Business" and the Business enum constant.
 //
-//   Layer 3 — UserFeatures (Lcki;, obfuscated): a plain data holder whose premium
+//   Layer 3 — UserFeatures (Lu3j;, obfuscated): a plain data holder whose premium
 //             flags are public final boolean/int fields. There are no methods to
 //             patch, so the primary constructor is hooked and the extension
 //             overwrites the fields with premium values. This covers both the
@@ -44,10 +44,10 @@ import app.template.patches.shared.ensureRegisters
 //     even when the server marks individual fields unavailable.
 //
 // Historical note: 11.12.0 used the non-obfuscated UserData/UserSessionData/
-// UserFeatures classes and patched UserFeatures.is*Enabled() methods directly. In
-// 11.14.0 the model is split into UserFeaturesResponse (Ldki;, server strings) and
-// UserFeatures (Lcki;, booleans) and both are obfuscated. See the docs file for the
-// full mapping and re-derivation guide.
+// UserFeatures classes and patched UserFeatures.is*Enabled() methods directly. From
+// 11.14.0 the model is split into UserFeaturesResponse (server strings) and
+// UserFeatures (booleans) and both are obfuscated. See the docs file for the full
+// mapping and re-derivation guide.
 // ════════════════════════════════════════════════════════════════════════════════
 
 private const val HELPER = "Lapp/template/extension/extension/FlightradarHelper;"
@@ -120,24 +120,28 @@ val flightradarUnlockBusinessPatch = bytecodePatch(
         // ── Layer 2: subscription tier mapper ────────────────────────────────
         // Force the tier string to "Business" and the tier enum to the Business
         // constant. The enum type is read from the matched method at patch time
-        // (Lgzg; in 11.14.0) and field 'h' is Business (d=UNKNOWN, e=Basic,
+        // (Lhhh; in 11.16.1) and field 'h' is Business (d=UNKNOWN, e=Basic,
         // f=Silver, g=Gold, h=Business, i=Contributor).
+        // Resolve the enum mapper before the string mapper is rewritten: its
+        // fingerprint verifies that the String mapper it delegates to still
+        // contains the "Basic" literal, and the string mapper is patched below.
+        val tierEnumMethod = EcfGetSubscriptionTierEnumFingerprint.method
         EcfGetSubscriptionTierFingerprint.method.apply {
             clearBody()
             addInstructions(0, "const-string v0, \"Business\"\nreturn-object v0")
         }
-        EcfGetSubscriptionTierEnumFingerprint.method.apply {
+        tierEnumMethod.apply {
             clearBody()
-            val enumType = EcfGetSubscriptionTierEnumFingerprint.method.returnType
+            val enumType = returnType
             addInstructions(0, "sget-object v0, $enumType->h:$enumType\nreturn-object v0")
         }
 
         // ── Layer 3: feature flags ────────────────────────────────────────────
-        // UserFeatures is a plain data holder in 11.14.0. Hook its primary
+        // UserFeatures is a plain data holder in 11.16.1. Hook its primary
         // constructor and let the extension set the boolean/int flags. The
         // extension also keeps adverts disabled. This covers both the
         // server-deserialized object and the default object returned while
-        // logged out (Lsji.p() constructs it through the same constructor).
+        // logged out (Ll3j.p() constructs it through the same constructor).
         UserFeaturesConstructorFingerprint.method.apply {
             val lastIdx = instructions.indexOfLast {
                 it.opcode.name.startsWith("return-void")

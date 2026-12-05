@@ -4,9 +4,9 @@ package app.template.patches.flightradar
 // https://github.com/rushiranpise/morphe-patches/tree/main/patches/src/main/kotlin/app/template/patches/flightradar
 // Extended with the login gate fingerprint so the unlock also works without an account.
 //
-// See docs/flightradar-11.14.0.md for the full 11.12.0 -> 11.14.0 model mapping,
-// the meaning of the new UserFeatures fields and the procedure to re-derive these
-// anchors on the next version bump.
+// See docs/flightradar-11.16.1.md for the full 11.14.0 -> 11.16.1 model mapping,
+// the UserFeatures field map and the procedure to re-derive these anchors on the
+// next version bump.
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
@@ -19,7 +19,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 // ════════════════════════════════════════════════════════════════════════════════
-// Flightradar24 Fingerprints — verified against 11.14.0 (versionCode 111400000)
+// Flightradar24 Fingerprints — verified against 11.16.1 (versionCode 111610000)
 //
 // Stability guide:
 //   STABLE    — uses only non-obfuscated SDK/app class names → survives R8 reruns
@@ -29,24 +29,28 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 //   11.9.0 → 11.12.0:
 //     - Tier mapper: b7f → Lsvg. User class: p5f → Laug.
 //     - Login gate: Lsvg.d(UserData)Z.
-//   11.12.0 → 11.14.0 (this change):
+//   11.12.0 → 11.14.0:
 //     - The account/feature model was refactored and is now R8-obfuscated. The old
-//       non-obfuscated model classes are gone:
-//         UserData                  -> Lmii;  (success/message/responseCode/userData)
-//         UserSessionData           -> Luji;  (legacy session; field d = UserFeatures)
-//         UserFeatures (string)     -> Ldki;  (UserFeaturesResponse, String flags)
-//         UserFeatures (domain)     -> Lcki;  (plain boolean/int flags, no methods)
-//       Note the model was split: Ldki holds the server strings and Lzmi.b(Lymi;)Lmii;
-//       converts it into the boolean Lcki consumed by the UI.
-//     - Tier mapper: Lsvg; -> Ltji;  (b(Lmii;)String, a(Lmii;)Lgzg;, c(Lmii;)Lj9i;)
-//     - User facade: Laug; -> Lsji; implementing interface Lrji;.
-//       Tier checks: M=Gold, k=Business, x=Silver, c=Basic.
-//       isFreeUser: Lsji.w()Z (interface Lrji.w()).
-//       isPayingUser: Lsji.J()Z (inlined, not derived from w()).
-//     - UserFeatures no longer has is*Enabled()/get*() methods. The flags are
-//       public final boolean/int fields read directly by the UI. They are therefore
-//       set from the extension after construction (see FlightradarHelper and
-//       UserFeaturesConstructorFingerprint).
+//       non-obfuscated model classes are gone.
+//     - Tier mapper: Lsvg; -> Ltji;. User facade: Laug; -> Lsji;.
+//     - UserFeatures became a plain boolean/int holder; the primary constructor is
+//       hooked and the extension overwrites the fields by reflection.
+//   11.14.0 → 11.16.1 (this change):
+//     - Class names moved again but the structure did not:
+//         account wrapper        Lmii;  -> Le2j;  (User)
+//         account data           Luji;  -> Ln3j;  (UserData)
+//         UserFeaturesResponse   Ldki;  -> Lv3j;
+//         UserFeatures           Lcki;  -> Lu3j;  (still 31 fields a..E, same order)
+//         tier mapper            Ltji;  -> Lm3j;  (b=String, a=enum, c=platform)
+//         user facade            Lsji;  -> Ll3j;  (M/k/x/c tiers, w/J gates)
+//         tier enum              Lgzg;  -> Lhhh;  (Business is still field h)
+//     - The free/paying gates now compare with IF_LE instead of IF_GT (the rank
+//       test was flipped in this release). w() is still the free gate (no xor),
+//       J() still the paying gate (ends in xor-int/2addr).
+//     - The enum-mapper fingerprint now also requires the same-class String mapper
+//       it delegates to to contain the "Basic" literal. Without that, AndroidX's
+//       PreferenceManager helper (a(Context)SharedPreferences calling a(Context)String)
+//       matched the structural shape too.
 //
 // ════════════════════════════════════════════════════════════════════════════════
 
@@ -61,7 +65,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 //   return v0
 //
 // Anchors: strings=[TierName] + returnType=Z + PUBLIC FINAL + no parameters. These
-// remain unique in 11.14.0 (verified: Lsji.M/k/x/c).
+// remain unique in 11.16.1 (verified: Ll3j.M/k/x/c).
 
 // M()Z — tier string == "Gold"
 val UserIsGoldFingerprint = Fingerprint(
@@ -98,16 +102,16 @@ val UserIsBasicFingerprint = Fingerprint(
 // ─── Subscription tier mapper ─────────────────────────────────────────────────
 //
 // [OBFUSCATED class, STABLE anchors]
-// Ltji; hosts three static mappers in 11.14.0:
-//   b(Lmii;)String  — returns the tier name string
-//   a(Lmii;)Lgzg;   — maps the tier string to the tier enum
-//   c(Lmii;)Lj9i;   — maps the platform ("android"/…), NOT the tier
+// Lm3j; hosts three static mappers in 11.16.1:
+//   b(Le2j;)String  — returns the tier name string
+//   a(Le2j;)Lhhh;   — maps the tier string to the tier enum
+//   c(Le2j;)Lsti;   — maps the platform ("android"/…), NOT the tier
 //
 // The return type of the enum mapper is read at patch time and used directly in
-// the sget-object instruction, so the obfuscated enum name (Lgzg; in 11.14.0)
+// the sget-object instruction, so the obfuscated enum name (Lhhh; in 11.16.1)
 // does not need to be hardcoded here.
 
-// Ltji.b(Lmii;)String
+// Lm3j.b(Le2j;)String
 // [STABLE anchors] STATIC|PUBLIC|FINAL + return String + one reference parameter +
 // the literal "Basic" used for the logged-out/default tier. "L" matches the single
 // obfuscated account type without hardcoding its name.
@@ -118,16 +122,18 @@ val EcfGetSubscriptionTierFingerprint = Fingerprint(
     strings = listOf("Basic"),
 )
 
-// Ltji.a(Lmii;)Lgzg;
+// Lm3j.a(Le2j;)Lhhh;
 // [STABLE anchors] STATIC|PUBLIC|FINAL + one reference parameter + returns a
 // reference type, and its body invokes a STATIC method on the SAME class with the
-// SAME parameter list that returns java.lang.String (the tier-string mapper above).
-// This excludes the platform mapper c(Lmii;)Lj9i;, which reads fields directly and
-// does not call a String-returning mapper on the same class.
+// SAME parameter list that returns java.lang.String (the tier-string mapper above)
+// and contains the "Basic" literal. This excludes the platform mapper c(Le2j;)Lsti;
+// (it reads fields directly) and AndroidX's PreferenceManager helper
+// (a(Context)SharedPreferences, whose String helper has no "Basic" literal).
 val EcfGetSubscriptionTierEnumFingerprint = Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
     parameters = listOf("L"),
-    custom = { method, _ ->
+    custom = { method, classDef ->
+        val parameterTypes = method.parameterTypes.map { it.toString() }
         // Only app/account classes qualify. Excluding JDK types avoids matching SDK
         // helpers that call a same-class static String conversion (for example
         // Didomi's CharSequence/Spanned helpers).
@@ -140,8 +146,18 @@ val EcfGetSubscriptionTierEnumFingerprint = Fingerprint(
                         reference is MethodReference &&
                             reference.definingClass == method.definingClass &&
                             reference.returnType == "Ljava/lang/String;" &&
-                            reference.parameterTypes.map { it.toString() } ==
-                            method.parameterTypes.map { it.toString() }
+                            reference.parameterTypes.map { it.toString() } == parameterTypes &&
+                            classDef.methods.any { candidate ->
+                                candidate.name == reference.name &&
+                                    candidate.returnType == "Ljava/lang/String;" &&
+                                    candidate.parameterTypes.map { it.toString() } == parameterTypes &&
+                                    candidate.implementation?.instructions?.any { inner ->
+                                        inner.opcode == Opcode.CONST_STRING &&
+                                            (inner as? ReferenceInstruction)?.reference?.let { ref ->
+                                                ref is StringReference && ref.string == "Basic"
+                                            } == true
+                                    } == true
+                            }
                     } == true
             } == true
     },
@@ -150,15 +166,15 @@ val EcfGetSubscriptionTierEnumFingerprint = Fingerprint(
 // ─── Login gate (isFreeUser / isPayingUser) ───────────────────────────────────
 //
 // [OBFUSCATED class, STABLE anchors]
-// In 11.14.0 the two gates are instance methods on the user repository (Lsji;),
-// exposed through the Lrji; interface. Both have the same shape:
+// In 11.16.1 the two gates are instance methods on the user repository (Ll3j;),
+// reached through the user interface (Lk3j;). Both have the same shape:
 //
-//   iget-object v1, p0, Lsji;->f Lmii;       (cached account)
+//   iget-object v1, p0, Ll3j;->f Le2j;       (cached account)
 //   const/4 v0, 0x1
 //   if-eqz v1, ...                           (logged out → early result)
-//   invoke-static {v1}, Ltji;->a(Lmii;)Lgzg; (tier enum)
-//   iget-byte v1, v1, Lgzg;->b B             (tier rank)
-//   if-gt v1, v0, ...
+//   invoke-static {v1}, Lm3j;->a(Le2j;)Lhhh; (tier enum)
+//   iget-byte v1, v1, Lhhh;->b B             (tier rank)
+//   if-le v1, v0, ...                        (11.16.1 flipped GT → LE)
 //   ...
 //
 // w()Z returns true for the free tiers (and for a null account), and J()Z is its
@@ -173,17 +189,17 @@ private fun tierGateFingerprint(hasXor: Boolean) = Fingerprint(
         opcode(Opcode.IF_EQZ),
         methodCall(parameters = listOf("L"), returnType = "L"),
         fieldAccess(opcode = Opcode.IGET_BYTE, type = "B"),
-        opcode(Opcode.IF_GT),
+        opcode(Opcode.IF_LE),
     ),
     custom = { method, _ ->
         (method.implementation?.instructions?.any { it.opcode == Opcode.XOR_INT_2ADDR } == true) == hasXor
     },
 )
 
-// Lsji.w()Z — the "is free user" gate.
+// Ll3j.w()Z — the "is free user" gate.
 val UserIsFreeFingerprint = tierGateFingerprint(hasXor = false)
 
-// Lsji.J()Z — the inverse "is paying user" gate.
+// Ll3j.J()Z — the inverse "is paying user" gate.
 val UserIsPayingFingerprint = tierGateFingerprint(hasXor = true)
 
 // ─── Application bootstrap ────────────────────────────────────────────────────
@@ -198,7 +214,7 @@ val FR24ApplicationOnCreateFingerprint = Fingerprint(
 // ─── UserFeatures (domain model) ──────────────────────────────────────────────
 //
 // [OBFUSCATED class, STABLE anchors]
-// In 11.14.0 UserFeatures is a plain Kotlin data holder whose premium flags are
+// In 11.16.1 UserFeatures (Lu3j;) is a plain Kotlin data holder whose premium flags are
 // public final boolean/int fields (R8 names them a..E). There are no is*Enabled()
 // or get*() methods to patch anymore, so the patch hooks the primary constructor
 // instead and lets the extension overwrite the freshly assigned final fields by
@@ -230,7 +246,7 @@ val UserFeaturesConstructorFingerprint = Fingerprint(
 // ─── UserData / session ────────────────────────────────────────────────────────
 //
 // 11.12.0 hooked UserData.getUserData() to mock the session fields. That method no
-// longer exists (UserData is obfuscated to Lmii; and exposes only fields). The
+// longer exists (UserData is obfuscated to Ln3j; and exposes only fields). The
 // tier and feature values are now handled by the tier mapper patches and the
 // UserFeatures constructor hook above, so no session hook is required.
 

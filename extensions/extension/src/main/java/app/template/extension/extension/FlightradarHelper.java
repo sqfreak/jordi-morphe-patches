@@ -290,7 +290,7 @@ public class FlightradarHelper {
             // 11.14.0+: the feature model became a plain data holder whose premium
             // flags are public final boolean/int fields, renamed by R8 to a..E. It is
             // detected by the absence of the legacy named fields. See
-            // docs/flightradar-11.14.0.md for the field map.
+            // docs/flightradar-11.16.1.md for the field map.
             if (getDeclaredFieldRecursive(clazz, "userAlertsMax") == null) {
                 mockBooleanUserFeatures(features, clazz);
                 return;
@@ -404,7 +404,7 @@ public class FlightradarHelper {
      * 11.14.0+ UserFeatures model: a plain Kotlin data holder whose premium flags are
      * public final boolean/int fields, renamed by R8 to a..E. The meanings below were
      * derived from the primary constructor parameter order and the generated toString
-     * labels (Lcki; in 11.14.0):
+     * labels (Lu3j; in 11.16.1):
      *
      *   boolean a  = isMapInfoAircraftFull        int b = mapLabelsRows
      *           d  = isFiltersCategoriesEnabled       c = mapFiltersMax

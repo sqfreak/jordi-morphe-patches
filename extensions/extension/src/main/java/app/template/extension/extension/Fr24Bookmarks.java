@@ -44,7 +44,7 @@ public final class Fr24Bookmarks {
     private static final String AIRPORTS_FILE = "fr24_local_airports.json";
     private static final String SEARCH_URL = "https://mobile.flightradar24.com/v1/search/web/find";
     private static final String AIRPORTS_URL = "https://mobile.flightradar24.com/mobile/airports/format/4";
-    private static final String BOOKMARKS_RESPONSE_CLASS = "com.flightradar24free.feature.bookmarks.data.BookmarksResponse";
+    private static final String BOOKMARKS_RESPONSE_CLASS = "com.flightradar24free.entity.BookmarksResponse";
     private static final int HTTP_TIMEOUT_MS = 10_000;
     private static final long SEARCH_CACHE_MS = 60_000L;
     private static final long AIRPORTS_MAX_AGE_MS = 30L * 24 * 60 * 60 * 1000;

@@ -38,45 +38,46 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val BOOKMARKS = "Lapp/template/extension/extension/Fr24Bookmarks;"
 private const val GSON = "Lcom/google/gson/Gson;"
-private const val BOOKMARKS_RESPONSE = "Lcom/flightradar24free/feature/bookmarks/data/BookmarksResponse;"
-private const val BOOKMARK_TYPE = "Lcom/flightradar24free/feature/bookmarks/usecase/BookmarkType;"
 private const val FEATURE_DATA = "Lcom/flightradar24free/entity/FeatureData;"
 private const val TOKEN_MESSAGE = "Token login or url is empty"
+private const val EXTENSION_RESPONSE_CLASS = "com.flightradar24free.entity.BookmarksResponse"
 
-// BookmarksProvider.getBookmarks(): GET <bookmarks base>?tokenLogin=...
-// 11.18.0 moved the response class to feature.bookmarks.data and the /bookmarks
-// path into the base URL, so only the empty-token throw identifies the method.
-val BookmarksProviderListFingerprint = fingerprint {
-    returns(BOOKMARKS_RESPONSE)
-    parameters()
-    strings(TOKEN_MESSAGE)
-}
+// 11.18.0 moved the bookmark models from the entity package to feature/bookmarks and split
+// the endpoint paths into a configured base URL plus a suffix, so these match on the class
+// name suffix and the token message instead of the full type and path.
 
-// BookmarksProvider.sort(type, sortType): POST /sort?tokenLogin=
-val BookmarksProviderSortFingerprint = fingerprint {
-    returns("V")
-    parameters(BOOKMARK_TYPE, "L")
-    strings("/sort?tokenLogin=", TOKEN_MESSAGE)
-}
+// BookmarksProvider.getBookmarks(): GET /bookmarks?tokenLogin=...
+val BookmarksProviderListFingerprint = Fingerprint(
+    parameters = emptyList(),
+    strings = listOf(TOKEN_MESSAGE),
+    custom = { method, _ -> method.returnType.endsWith("/BookmarksResponse;") },
+)
 
-// BookmarksUseCase.bulkAction(list, continuation): POST /bulk?tokenLogin=, inlined by R8.
-val BookmarksUseCaseBulkFingerprint = fingerprint {
-    returns("Ljava/lang/Object;")
-    parameters("Ljava/util/List;", "L")
-    strings("/bulk?tokenLogin=", TOKEN_MESSAGE)
-}
+// BookmarksProvider.sort(type, sortType): POST /bookmarks/sort
+val BookmarksProviderSortFingerprint = Fingerprint(
+    returnType = "V",
+    parameters = listOf("L", "L"),
+    strings = listOf(TOKEN_MESSAGE),
+    custom = { method, _ -> method.parameterTypes.first().endsWith("/BookmarkType;") },
+)
 
-// BookmarksTabViewModel.resolveState(): the only method reading all three limits of the
-// bookmarks FeatureData, in that order, right after the login and anonymous account
-// checks. 11.16.1 added parameters to it, so it is matched structurally instead of by
-// an empty parameter list; the defining class check excludes FeatureData.getLimitFor,
-// which also calls the three getters (but in the opposite order).
+// BookmarksUseCase.bulkAction(list, continuation): POST /bookmarks/bulk, inlined by R8.
+val BookmarksUseCaseBulkFingerprint = Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/util/List;", "L"),
+    strings = listOf(TOKEN_MESSAGE),
+)
+
+// The bookmarks tab reads the limits of its FeatureData right after the login and anonymous
+// account checks: resolveState() reads all three, and in 11.18.0 the flow collector that
+// fills the four lists reads Silver and Gold. The defining class check excludes
+// FeatureData.getLimitFor. Limit screens outside the tab match too, so the patch only
+// keeps matches whose first boolean call is the login check.
 val BookmarksTabStateFingerprint = Fingerprint(
     custom = { method, _ -> method.definingClass != FEATURE_DATA },
     filters = listOf(
         methodCall(definingClass = FEATURE_DATA, name = "getLimitSilver"),
         methodCall(definingClass = FEATURE_DATA, name = "getLimitGold"),
-        methodCall(definingClass = FEATURE_DATA, name = "getLimitBusiness"),
     ),
 )
 
@@ -103,6 +104,11 @@ val BookmarksToJsonStubFingerprint = Fingerprint(
 val BookmarksFromJsonStubFingerprint = Fingerprint(
     definingClass = BOOKMARKS,
     name = "fromJson",
+)
+
+val BookmarksResponseClassFingerprint = Fingerprint(
+    definingClass = BOOKMARKS,
+    strings = listOf(EXTENSION_RESPONSE_CLASS),
 )
 
 @Suppress("unused")
@@ -159,17 +165,29 @@ val flightradarLocalBookmarksPatch = bytecodePatch(
             )
         }
 
+        // The response class moved between releases; point the extension at this build's.
+        val bookmarksResponse = BookmarksProviderListFingerprint.method.returnType
+        BookmarksResponseClassFingerprint.method.apply {
+            val index = instructions.indexOfFirst {
+                it.opcode == Opcode.CONST_STRING &&
+                    ((it as ReferenceInstruction).reference as StringReference).string == EXTENSION_RESPONSE_CLASS
+            }
+            val register = getInstruction<OneRegisterInstruction>(index).registerA
+            val className = bookmarksResponse.removeSurrounding("L", ";").replace('/', '.')
+            replaceInstruction(index, "const-string v$register, \"$className\"")
+        }
+
         // GET /bookmarks: the throw site becomes a return of the local list.
         BookmarksProviderListFingerprint.method.replaceTokenThrow(
             """
             invoke-static {p0}, $BOOKMARKS->localList(Ljava/lang/Object;)Ljava/lang/Object;
             move-result-object v0
-            check-cast v0, $BOOKMARKS_RESPONSE
+            check-cast v0, $bookmarksResponse
             return-object v0
             """.trimIndent(),
         )
 
-        // POST /sort: the throw site stores the sort choice locally.
+        // POST /bookmarks/sort: the throw site stores the sort choice locally.
         BookmarksProviderSortFingerprint.method.replaceTokenThrow(
             """
             invoke-static {p0, p1, p2}, $BOOKMARKS->localSort(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
@@ -177,12 +195,12 @@ val flightradarLocalBookmarksPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        // POST /bulk: the throw site applies the actions locally and continues
+        // POST /bookmarks/bulk: the throw site applies the actions locally and continues
         // with the response exactly where the network path would have continued.
         BookmarksUseCaseBulkFingerprint.method.apply {
             val castIndex = instructions.indexOfFirst {
                 it.opcode == Opcode.CHECK_CAST &&
-                    ((it as ReferenceInstruction).reference as TypeReference).type == BOOKMARKS_RESPONSE
+                    ((it as ReferenceInstruction).reference as TypeReference).type == bookmarksResponse
             }
             if (castIndex < 0) throw PatchException("No BookmarksResponse cast in the bulk method")
             val responseRegister = getInstruction<OneRegisterInstruction>(castIndex).registerA
@@ -199,7 +217,7 @@ val flightradarLocalBookmarksPatch = bytecodePatch(
                 """
                 invoke-static {v$bulkProviderRegister, v$listRegister}, $BOOKMARKS->localBulk(Ljava/lang/Object;Ljava/util/List;)Ljava/lang/Object;
                 move-result-object v$responseRegister
-                check-cast v$responseRegister, $BOOKMARKS_RESPONSE
+                check-cast v$responseRegister, $bookmarksResponse
                 goto :local_bookmarks_resume
                 """.trimIndent(),
                 ExternalLabel("local_bookmarks_resume", resumeInstruction),
@@ -207,19 +225,36 @@ val flightradarLocalBookmarksPatch = bytecodePatch(
         }
 
         // Bookmarks tab: the first boolean call on the user object is the login check.
-        // 11.18.0 reaches the user through an interface (Lufj;), so the call is an
-        // invoke-interface rather than an invoke-virtual.
-        BookmarksTabStateFingerprint.method.apply {
-            val index = instructions.indexOfFirst {
+        // 11.16.1 reaches the user through an interface (Lk3j;), so the call is an
+        // invoke-interface rather than an invoke-virtual. isLoggedIn() on the user facade is
+        // the null test of the cached account: iget, if-eqz, return true, return false.
+        val facade = classDefBy(UserIsFreeFingerprint.method.definingClass)
+        val facadeTypes = facade.interfaces.toSet() + facade.type
+        val loginCheckShape = listOf(
+            Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN, Opcode.CONST_4, Opcode.RETURN,
+        )
+        val loginCheckName = facade.methods.singleOrNull { method ->
+            method.returnType == "Z" && method.parameterTypes.isEmpty() &&
+                method.implementation?.instructions?.map { it.opcode } == loginCheckShape
+        }?.name ?: throw PatchException("No unique login check on the user facade")
+        val patchedTabMethods = BookmarksTabStateFingerprint.matchAll().map { it.method }.count { method ->
+            val index = method.instructions.indexOfFirst {
                 (it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.INVOKE_INTERFACE) &&
                     (it as ReferenceInstruction).reference.let { reference ->
                         reference is MethodReference && reference.returnType == "Z" && reference.parameterTypes.isEmpty()
                     }
             }
-            if (index < 0) throw PatchException("No login check in the bookmarks tab state method")
-            val register = getInstruction<FiveRegisterInstruction>(index).registerC
-            replaceInstruction(index, "invoke-static {v$register}, $BOOKMARKS->bookmarksAvailable(Ljava/lang/Object;)Z")
+            val call = method.instructions.getOrNull(index)
+                ?.let { (it as ReferenceInstruction).reference as MethodReference }
+            if (call == null || call.name != loginCheckName || call.definingClass !in facadeTypes) return@count false
+            val register = method.getInstruction<FiveRegisterInstruction>(index).registerC
+            method.replaceInstruction(
+                index,
+                "invoke-static {v$register}, $BOOKMARKS->bookmarksAvailable(Ljava/lang/Object;)Z",
+            )
+            true
         }
+        if (patchedTabMethods == 0) throw PatchException("No login check in the bookmarks tab state method")
 
         // BookmarksUseCase collects the login state and clears the bookmarks when it turns
         // false. Dropping that branch makes a logged out start load the local store like a

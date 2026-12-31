@@ -93,9 +93,10 @@ resolver is used as a fallback.
 
 ### Options
 
-`mapsApiKey` (Unlock Business Premium, optional): a Google Maps Android API key injected into
-the app manifest. Only set it if the map renders blank after patching. Left empty, the
-original key is kept.
+`mapsApiKey` (Unlock Business Premium, optional): a Google Maps Android API key supplied to
+the Maps SDK at runtime. Only set it if the map renders blank after patching. Left empty, the
+original key is kept. See [Using your own Google Maps key](docs/google-maps-key.md) for how to
+create one in the Google Cloud console or with `gcloud`.
 
 `openDataBaseUrl` (Open data for premium fields): base URL serving `aircraft.db.gz`,
 `firs.json.gz` and `countries.json`. Defaults to the `open-data` prerelease of this repository.

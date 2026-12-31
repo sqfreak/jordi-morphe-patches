@@ -12,9 +12,10 @@ DNS-over-HTTPS patch.
   `patches/src/main/kotlin/app/template/patches/flightradar/FlightradarFingerprints.kt`
   use structural anchors (strings, flags, parameter shapes, called methods) wherever
   possible.
-* Read `docs/flightradar-11.18.0.md` before touching the Flightradar patches. It
-  contains:
-  * the 11.16.1 → 11.18.0 class/method mapping,
+* Read `docs/flightradar-11.18.0.md` for the current class mapping and the logged-out
+  gates, and `docs/flightradar-11.16.1.md` before touching the Flightradar patches. The
+  latter contains:
+  * the 11.14.0 → 11.16.1 class/method mapping,
   * the `UserFeatures` boolean/int field map used by the extension,
   * why both `w()` (free) and `J()` (paying) gates must be patched for logged-out
     users,

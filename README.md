@@ -1,7 +1,7 @@
 # sqfreak Patches
 
 This is a fork of [jagjordi/morphe-patches](https://github.com/jagjordi/morphe-patches),
-maintained by [sqfreak](https://github.com/sqfreak). It adds Flightradar24 11.16.1
+maintained by [sqfreak](https://github.com/sqfreak). It adds Flightradar24 11.18.0
 support on top of the upstream patch set.
 
 Patches for use with Morphe. The bundle contains four Flightradar24 patches, one CalTopo
@@ -93,9 +93,10 @@ resolver is used as a fallback.
 
 ### Options
 
-`mapsApiKey` (Unlock Business Premium, optional): a Google Maps Android API key injected into
-the app manifest. Only set it if the map renders blank after patching. Left empty, the
-original key is kept.
+`mapsApiKey` (Unlock Business Premium, optional): a Google Maps Android API key supplied to
+the Maps SDK at runtime. Only set it if the map renders blank after patching. Left empty, the
+original key is kept. See [Using your own Google Maps key](docs/google-maps-key.md) for how to
+create one in the Google Cloud console or with `gcloud`.
 
 `openDataBaseUrl` (Open data for premium fields): base URL serving `aircraft.db.gz`,
 `firs.json.gz` and `countries.json`. Defaults to the `open-data` prerelease of this repository.
@@ -125,14 +126,14 @@ builds are produced locally.
 ## Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.0.1](https://github.com/sqfreak/jordi-morphe-patches/releases/tag/v1.0.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
+> **[v1.0.2-dev.2](https://github.com/sqfreak/jordi-morphe-patches/releases/tag/v1.0.2-dev.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
 <details open>
 <summary>📦 Flightradar24&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 11.16.1 |
+| 11.18.0 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |

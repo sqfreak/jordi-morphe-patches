@@ -126,7 +126,7 @@ builds are produced locally.
 ## Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.0.2-dev.2](https://github.com/sqfreak/jordi-morphe-patches/releases/tag/v1.0.2-dev.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
+> **[v1.0.2](https://github.com/sqfreak/jordi-morphe-patches/releases/tag/v1.0.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
 <details open>
 <summary>📦 Flightradar24&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T22:36:19",
-  "description": "## [1.0.2-dev.2](https://github.com/sqfreak/jordi-morphe-patches/compare/v1.0.2-dev.1...v1.0.2-dev.2) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* port logged-out Flightradar24 fixes from PR [#2](https://github.com/sqfreak/jordi-morphe-patches/issues/2) ([cf2e232](https://github.com/sqfreak/jordi-morphe-patches/commit/cf2e2322a64ab706073614bd764b2167b2093092))",
-  "download_url": "https://github.com/sqfreak/jordi-morphe-patches/releases/download/v1.0.2-dev.2/patches-1.0.2-dev.2.mpp",
+  "created_at": "2026-12-31T22:39:53",
+  "description": "## [1.0.2](https://github.com/sqfreak/jordi-morphe-patches/compare/v1.0.1...v1.0.2) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* port logged-out Flightradar24 fixes from PR [#2](https://github.com/sqfreak/jordi-morphe-patches/issues/2) ([cf2e232](https://github.com/sqfreak/jordi-morphe-patches/commit/cf2e2322a64ab706073614bd764b2167b2093092))\n\n### 🚀 Updated App Support\n\n* update Flightradar24 to 11.18.0 ([011ed23](https://github.com/sqfreak/jordi-morphe-patches/commit/011ed23b7b875bb7518b25c7b9d22950c1119f72))",
+  "download_url": "https://github.com/sqfreak/jordi-morphe-patches/releases/download/v1.0.2/patches-1.0.2.mpp",
   "signature_download_url": "",
-  "version": "1.0.2-dev.2"
+  "version": "1.0.2"
 }

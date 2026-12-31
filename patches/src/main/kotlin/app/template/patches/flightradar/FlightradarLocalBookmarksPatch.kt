@@ -38,29 +38,32 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val BOOKMARKS = "Lapp/template/extension/extension/Fr24Bookmarks;"
 private const val GSON = "Lcom/google/gson/Gson;"
-private const val BOOKMARKS_RESPONSE = "Lcom/flightradar24free/entity/BookmarksResponse;"
+private const val BOOKMARKS_RESPONSE = "Lcom/flightradar24free/feature/bookmarks/data/BookmarksResponse;"
+private const val BOOKMARK_TYPE = "Lcom/flightradar24free/feature/bookmarks/usecase/BookmarkType;"
 private const val FEATURE_DATA = "Lcom/flightradar24free/entity/FeatureData;"
 private const val TOKEN_MESSAGE = "Token login or url is empty"
 
-// BookmarksProvider.getBookmarks(): GET /bookmarks?tokenLogin=...
+// BookmarksProvider.getBookmarks(): GET <bookmarks base>?tokenLogin=...
+// 11.18.0 moved the response class to feature.bookmarks.data and the /bookmarks
+// path into the base URL, so only the empty-token throw identifies the method.
 val BookmarksProviderListFingerprint = fingerprint {
     returns(BOOKMARKS_RESPONSE)
     parameters()
-    strings("/bookmarks", TOKEN_MESSAGE)
+    strings(TOKEN_MESSAGE)
 }
 
-// BookmarksProvider.sort(type, sortType): POST /bookmarks/sort
+// BookmarksProvider.sort(type, sortType): POST /sort?tokenLogin=
 val BookmarksProviderSortFingerprint = fingerprint {
     returns("V")
-    parameters("Lcom/flightradar24free/entity/BookmarkType;", "L")
-    strings("/bookmarks/sort", TOKEN_MESSAGE)
+    parameters(BOOKMARK_TYPE, "L")
+    strings("/sort?tokenLogin=", TOKEN_MESSAGE)
 }
 
-// BookmarksUseCase.bulkAction(list, continuation): POST /bookmarks/bulk, inlined by R8.
+// BookmarksUseCase.bulkAction(list, continuation): POST /bulk?tokenLogin=, inlined by R8.
 val BookmarksUseCaseBulkFingerprint = fingerprint {
     returns("Ljava/lang/Object;")
     parameters("Ljava/util/List;", "L")
-    strings("/bookmarks/bulk", TOKEN_MESSAGE)
+    strings("/bulk?tokenLogin=", TOKEN_MESSAGE)
 }
 
 // BookmarksTabViewModel.resolveState(): the only method reading all three limits of the
@@ -166,7 +169,7 @@ val flightradarLocalBookmarksPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        // POST /bookmarks/sort: the throw site stores the sort choice locally.
+        // POST /sort: the throw site stores the sort choice locally.
         BookmarksProviderSortFingerprint.method.replaceTokenThrow(
             """
             invoke-static {p0, p1, p2}, $BOOKMARKS->localSort(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
@@ -174,7 +177,7 @@ val flightradarLocalBookmarksPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        // POST /bookmarks/bulk: the throw site applies the actions locally and continues
+        // POST /bulk: the throw site applies the actions locally and continues
         // with the response exactly where the network path would have continued.
         BookmarksUseCaseBulkFingerprint.method.apply {
             val castIndex = instructions.indexOfFirst {
@@ -204,7 +207,7 @@ val flightradarLocalBookmarksPatch = bytecodePatch(
         }
 
         // Bookmarks tab: the first boolean call on the user object is the login check.
-        // 11.16.1 reaches the user through an interface (Lk3j;), so the call is an
+        // 11.18.0 reaches the user through an interface (Lufj;), so the call is an
         // invoke-interface rather than an invoke-virtual.
         BookmarksTabStateFingerprint.method.apply {
             val index = instructions.indexOfFirst {

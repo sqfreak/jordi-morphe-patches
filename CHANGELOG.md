@@ -1,3 +1,9 @@
+## [1.0.2-dev.2](https://github.com/sqfreak/jordi-morphe-patches/compare/v1.0.2-dev.1...v1.0.2-dev.2) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* port logged-out Flightradar24 fixes from PR [#2](https://github.com/sqfreak/jordi-morphe-patches/issues/2) ([cf2e232](https://github.com/sqfreak/jordi-morphe-patches/commit/cf2e2322a64ab706073614bd764b2167b2093092))
+
 ## [1.0.2-dev.1](https://github.com/sqfreak/jordi-morphe-patches/compare/v1.0.1...v1.0.2-dev.1) (2026-12-31)
 
 ### 🚀 Updated App Support
